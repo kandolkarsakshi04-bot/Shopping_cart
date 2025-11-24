@@ -108,6 +108,10 @@ public class CartController {
      * Get cart item count
      */
     public int getItemCount() {
-        return cartItems.size();
+        int total = 0;
+        for (CartItem item : cartItems) {
+            total += item.getQuantity();
+        }
+        return total;
     }
 }

@@ -135,4 +135,36 @@ public class OrderDAO {
             return false;
         }
     }
+
+    /**
+     * List orders for a specific customer ordered by newest first.
+     */
+    public java.util.List<Order> getOrdersByCustomerId(int customerId) {
+        java.util.List<Order> orders = new java.util.ArrayList<>();
+        String query = "SELECT * FROM orders WHERE customer_id = ? ORDER BY order_date DESC";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+
+            stmt.setInt(1, customerId);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                orders.add(new Order(
+                        rs.getInt("order_id"),
+                        rs.getInt("customer_id"),
+                        rs.getTimestamp("order_date").toLocalDateTime(),
+                        rs.getDouble("total_amount"),
+                        rs.getDouble("discount_amount"),
+                        rs.getDouble("final_amount"),
+                        rs.getString("status")
+                ));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error fetching orders for customer: " + e.getMessage());
+        }
+
+        return orders;
+    }
 }

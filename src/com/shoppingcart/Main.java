@@ -2,8 +2,11 @@ package com.shoppingcart;
 
 import com.shoppingcart.database.DatabaseConnection;
 import com.shoppingcart.database.DatabaseInitializer;
+import com.shoppingcart.util.SessionManager;
+import com.shoppingcart.view.DashboardPage;
+import com.shoppingcart.view.LandingPage;
 import com.shoppingcart.view.LoginPage;
-import com.shoppingcart.view.ProductsListPage;
+import com.shoppingcart.view.SignupPage;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -14,9 +17,12 @@ import javafx.stage.Stage;
  */
 public class Main extends Application {
 
-    private Stage primaryStage;
-    private ProductsListPage productsListPage;
+    private static final double DEFAULT_WIDTH = 1100;
+    private static final double DEFAULT_HEIGHT = 720;
+    private static final double MIN_WIDTH = 900;
+    private static final double MIN_HEIGHT = 600;
 
+    private Stage primaryStage;
     @Override
     public void start(Stage primaryStage) {
         this.primaryStage = primaryStage;
@@ -31,26 +37,61 @@ public class Main extends Application {
         // Initialize database tables
         DatabaseInitializer.initializeDatabase();
 
-        primaryStage.setTitle("Shopping Cart - Login");
+        primaryStage.setTitle("ShopVibe");
+        showLandingPage();
+    }
 
-        // Show login page first
-        showLoginPage();
+    private void showLandingPage() {
+        LandingPage landingPage = new LandingPage(primaryStage, this::showLoginPage, this::showSignupPage);
+        applyScene(landingPage.createScene());
+        if (!primaryStage.isShowing()) {
+            primaryStage.show();
+        }
     }
 
     private void showLoginPage() {
-        LoginPage loginPage = new LoginPage(primaryStage, this::showProductsPage);
+        LoginPage loginPage = new LoginPage(
+                primaryStage,
+                user -> showDashboardPage(),
+                this::showSignupPage,
+                this::showLandingPage);
         Scene loginScene = loginPage.createLoginScene();
-        primaryStage.setScene(loginScene);
-        primaryStage.show();
+        applyScene(loginScene);
+        primaryStage.setTitle("ShopVibe - Login");
     }
 
-    private void showProductsPage() {
-        if (productsListPage == null) {
-            productsListPage = new ProductsListPage(primaryStage, this::showLoginPage);
+    private void showSignupPage() {
+        SignupPage signupPage = new SignupPage(primaryStage, this::showLoginPage, this::showLandingPage);
+        applyScene(signupPage.createScene());
+        primaryStage.setTitle("ShopVibe - Sign up");
+    }
+
+    private void showDashboardPage() {
+        DashboardPage dashboardPage = new DashboardPage(primaryStage, () -> {
+            SessionManager.getInstance().clearSession();
+            showLandingPage();
+        });
+        applyScene(dashboardPage.createScene());
+        String username = SessionManager.getInstance().isLoggedIn()
+                ? SessionManager.getInstance().getCurrentUser().getUsername()
+                : "Guest";
+        primaryStage.setTitle("ShopVibe - Welcome " + username);
+    }
+
+    private void applyScene(Scene scene) {
+        double currentWidth = primaryStage.getWidth();
+        double currentHeight = primaryStage.getHeight();
+        primaryStage.setScene(scene);
+
+        if (currentWidth <= 0 || currentHeight <= 0) {
+            primaryStage.setWidth(DEFAULT_WIDTH);
+            primaryStage.setHeight(DEFAULT_HEIGHT);
+            primaryStage.setMinWidth(MIN_WIDTH);
+            primaryStage.setMinHeight(MIN_HEIGHT);
+        } else {
+            primaryStage.setWidth(currentWidth);
+            primaryStage.setHeight(currentHeight);
         }
-        Scene productsScene = productsListPage.createProductsScene();
-        primaryStage.setTitle("Online Shopping Cart - Products");
-        primaryStage.setScene(productsScene);
     }
 
     private void showAlert(javafx.scene.control.Alert.AlertType type, String title, String message) {

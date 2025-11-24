@@ -1,8 +1,8 @@
 package com.shoppingcart.view;
 
-import com.shoppingcart.database.DatabaseConnection;
 import com.shoppingcart.database.dao.UserDAO;
 import com.shoppingcart.model.User;
+import com.shoppingcart.util.SessionManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -10,17 +10,26 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.util.function.Consumer;
+
 /**
  * LoginPage - Login screen for the application
  */
 public class LoginPage {
     private Stage stage;
     private UserDAO userDAO;
-    private Runnable onLoginSuccess;
+    private Consumer<User> onLoginSuccess;
+    private Runnable onSignupRequested;
+    private Runnable onBackRequested;
 
-    public LoginPage(Stage stage, Runnable onLoginSuccess) {
+    public LoginPage(Stage stage,
+                     Consumer<User> onLoginSuccess,
+                     Runnable onSignupRequested,
+                     Runnable onBackRequested) {
         this.stage = stage;
         this.onLoginSuccess = onLoginSuccess;
+        this.onSignupRequested = onSignupRequested;
+        this.onBackRequested = onBackRequested;
         this.userDAO = new UserDAO();
     }
 
@@ -32,7 +41,7 @@ public class LoginPage {
         mainContainer.setStyle("-fx-background-color: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);");
 
         // Title
-        Label titleLabel = new Label("🛒 Shopping Cart");
+        Label titleLabel = new Label("🛒 ShopVibe");
         titleLabel.setStyle("-fx-font-size: 32; -fx-font-weight: bold; -fx-text-fill: white;");
 
         // Login form container
@@ -42,7 +51,7 @@ public class LoginPage {
         formContainer.setMaxWidth(400);
         formContainer.setStyle("-fx-background-color: white; -fx-background-radius: 10;");
 
-        Label formTitle = new Label("Login");
+        Label formTitle = new Label("Sign in to continue");
         formTitle.setStyle("-fx-font-size: 24; -fx-font-weight: bold;");
 
         // Username field
@@ -83,9 +92,9 @@ public class LoginPage {
             User user = userDAO.authenticate(username, password);
             if (user != null) {
                 errorLabel.setVisible(false);
-                // Call the success callback
+                SessionManager.getInstance().setCurrentUser(user);
                 if (onLoginSuccess != null) {
-                    onLoginSuccess.run();
+                    onLoginSuccess.accept(user);
                 }
             } else {
                 errorLabel.setText("Invalid username or password");
@@ -97,6 +106,20 @@ public class LoginPage {
         passwordField.setOnAction(e -> loginButton.fire());
 
         // Add components to form
+        Hyperlink signupLink = new Hyperlink("Need an account? Sign up");
+        signupLink.setOnAction(e -> {
+            if (onSignupRequested != null) {
+                onSignupRequested.run();
+            }
+        });
+
+        Button backButton = new Button("← Back");
+        backButton.setOnAction(e -> {
+            if (onBackRequested != null) {
+                onBackRequested.run();
+            }
+        });
+
         formContainer.getChildren().addAll(
                 formTitle,
                 usernameLabel,
@@ -104,7 +127,9 @@ public class LoginPage {
                 passwordLabel,
                 passwordField,
                 errorLabel,
-                loginButton
+                loginButton,
+                signupLink,
+                backButton
         );
 
         // Add to main container
